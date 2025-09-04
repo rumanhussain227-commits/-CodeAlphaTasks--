@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #e5e7eb;
+        }
+        .calculator {
+            width: 100%;
+            max-width: 320px;
+            padding: 1.5rem;
+            background-color: #161b22;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25), 0 5px 10px rgba(0, 0, 0, 0.15);
+        }
+        .display {
+            background-color: #0d1117;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            min-height: 4rem;
+            text-align: right;
+            font-size: 2.5rem;
+            font-weight: 500;
+            margin-bottom: 1.25rem;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: none; /* Hide scrollbar for Firefox */
+            -ms-overflow-style: none; /* Hide scrollbar for IE and Edge */
+        }
+        .display::-webkit-scrollbar {
+            display: none; /* Hide scrollbar for Chrome, Safari, and Opera */
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+        }
+        .btn {
+            padding: 1rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            border-radius: 0.75rem;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            text-align: center;
+            user-select: none;
+        }
+        .btn:active {
+            transform: scale(0.95);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
+        }
+        .btn.number {
+            background-color: #21262d;
+            color: #c9d1d9;
+        }
+        .btn.operator {
+            background-color: #30363d;
+            color: #58a6ff;
+        }
+        .btn.clear {
+            background-color: #e53e3e;
+            color: #ffffff;
+        }
+        .btn.equals {
+            background-color: #2b6cb0;
+            color: #ffffff;
+        }
+        .btn.zero {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <!-- Display Screen -->
+    <div id="display" class="display">0</div>
+
+    <!-- Buttons Grid -->
+    <div class="buttons">
+        <!-- Clear Button -->
+        <button class="btn clear" data-value="C">C</button>
+        <!-- Backspace Button (optional, but good UX) -->
+        <button class="btn operator" data-value="backspace">&larr;</button>
+        <!-- Operators -->
+        <button class="btn operator" data-value="/">÷</button>
+        <button class="btn operator" data-value="*">×</button>
+
+        <!-- Numbers -->
+        <button class="btn number" data-value="7">7</button>
+        <button class="btn number" data-value="8">8</button>
+        <button class="btn number" data-value="9">9</button>
+        <button class="btn operator" data-value="-">−</button>
+
+        <button class="btn number" data-value="4">4</button>
+        <button class="btn number" data-value="5">5</button>
+        <button class="btn number" data-value="6">6</button>
+        <button class="btn operator" data-value="+">+</button>
+
+        <button class="btn number" data-value="1">1</button>
+        <button class="btn number" data-value="2">2</button>
+        <button class="btn number" data-value="3">3</button>
+        <button class="btn equals" data-value="=">=</button>
+
+        <button class="btn zero number" data-value="0">0</button>
+        <button class="btn number" data-value=".">.</button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const display = document.getElementById('display');
+    const buttons = document.querySelectorAll('.btn');
+
+    let currentInput = '0';
+    let previousInput = '';
+    let operator = null;
+    let resetDisplay = false;
+
+    // Function to update the display
+    function updateDisplay(value) {
+        if (resetDisplay) {
+            display.textContent = value;
+            resetDisplay = false;
+        } else {
+            if (display.textContent === '0' && value !== '.') {
+                display.textContent = value;
+            } else {
+                display.textContent += value;
+            }
+        }
+        // Limit display length to prevent overflow
+        if (display.textContent.length > 15) {
+            display.textContent = display.textContent.slice(0, 15);
+        }
+    }
+
+    // Function to handle operations
+    function performOperation() {
+        if (!operator || !previousInput) return;
+
+        const prev = parseFloat(previousInput);
+        const curr = parseFloat(currentInput);
+        let result;
+
+        switch (operator) {
+            case '+':
+                result = prev + curr;
+                break;
+            case '-':
+                result = prev - curr;
+                break;
+            case '*':
+                result = prev * curr;
+                break;
+            case '/':
+                if (curr === 0) {
+                    display.textContent = 'Error';
+                    currentInput = '0';
+                    previousInput = '';
+                    operator = null;
+                    return;
+                }
+                result = prev / curr;
+                break;
+        }
+
+        display.textContent = result.toString();
+        currentInput = result.toString();
+        previousInput = '';
+        operator = null;
+    }
+
+    // Handle button clicks
+    buttons.forEach(button => {
+        button.addEventListener('click', () => {
+            const value = button.dataset.value;
+
+            if (button.classList.contains('number')) {
+                if (resetDisplay) {
+                    currentInput = value;
+                    updateDisplay(value);
+                } else {
+                    currentInput += value;
+                    updateDisplay(value);
+                }
+            } else if (button.classList.contains('operator')) {
+                if (previousInput && operator) {
+                    performOperation();
+                    previousInput = display.textContent;
+                } else {
+                    previousInput = currentInput;
+                }
+                operator = value;
+                currentInput = '';
+                resetDisplay = true;
+            } else if (button.classList.contains('clear')) {
+                currentInput = '0';
+                previousInput = '';
+                operator = null;
+                resetDisplay = false;
+                display.textContent = '0';
+            } else if (button.classList.contains('equals')) {
+                performOperation();
+            }
+        });
+    });
+
+    // Bonus: Keyboard support
+    window.addEventListener('keydown', (event) => {
+        const key = event.key;
+        let button;
+
+        if (key >= '0' && key <= '9' || key === '.') {
+            button = document.querySelector(`.btn.number[data-value="${key}"]`);
+        } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+            button = document.querySelector(`.btn.operator[data-value="${key}"]`);
+        } else if (key === 'Enter' || key === '=') {
+            button = document.querySelector('.btn.equals');
+        } else if (key === 'Escape' || key === 'c' || key === 'C') {
+            button = document.querySelector('.btn.clear');
+        } else if (key === 'Backspace') {
+             // Handle backspace
+            if (display.textContent.length > 1) {
+                display.textContent = display.textContent.slice(0, -1);
+            } else {
+                display.textContent = '0';
+            }
+            currentInput = display.textContent;
+            return; // Exit to prevent click event
+        }
+        
+        if (button) {
+            button.click(); // Simulate a click on the corresponding button
+        }
+    });
+});
+</script>
+
+</body>
+</html>

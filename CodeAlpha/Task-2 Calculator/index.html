@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Basic Calculator</title>
+  <style>
+    :root {
+      --bg: #0f172a;        /* slate-900 */
+      --panel: #111827;     /* gray-900 */
+      --btn: #1f2937;       /* gray-800 */
+      --btn-hover: #374151; /* gray-700 */
+      --accent: #22d3ee;    /* cyan-400 */
+      --text: #e5e7eb;      /* gray-200 */
+      --muted: #9ca3af;     /* gray-400 */
+      --danger: #ef4444;    /* red-500 */
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; background: radial-gradient(1200px 800px at 70% -10%, #1e293b 0%, var(--bg) 60%);
+      color: var(--text); font: 500 16px/1.3 system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      display: grid; place-items: center; padding: 24px;
+    }
+
+    .calc {
+      width: min(420px, 92vw);
+      background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+
+    .display {
+      padding: 20px 18px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .expression {
+      width: 100%;
+      font-size: 28px; line-height: 1.2; letter-spacing: 0.5px;
+      color: var(--text);
+      background: transparent; border: none; outline: none;
+      text-align: right; padding: 8px 6px;
+      caret-color: var(--accent);
+    }
+    .expression::placeholder { color: #6b7280; }
+
+    .preview {
+      text-align: right; min-height: 22px; padding: 0 6px 6px;
+      color: var(--muted); font-size: 14px; letter-spacing: 0.3px;
+    }
+
+    .keys {
+      display: grid; gap: 10px; padding: 16px; background: rgba(255,255,255,0.02);
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    button.key {
+      appearance: none; border: none; cursor: pointer;
+      background: var(--btn); color: var(--text);
+      padding: 16px 10px; border-radius: 16px; font-size: 18px; font-weight: 600;
+      box-shadow: inset 0 -2px 0 rgba(255,255,255,0.03), 0 8px 20px rgba(0,0,0,0.25);
+      transition: transform 0.04s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    button.key:active { transform: translateY(1px) scale(0.99); }
+    button.key:hover { background: var(--btn-hover); }
+
+    .span-2 { grid-column: span 2; }
+    .accent { background: linear-gradient(180deg, #0891b2, #06b6d4); color: #061118; }
+    .accent:hover { filter: brightness(1.03); }
+    .danger { background: linear-gradient(180deg, #b91c1c, #ef4444); color: #1b0a0a; }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 0 8px; }
+    kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #0b1220; padding: 2px 6px; border-radius: 6px; border: 1px solid #1f2937; }
+  </style>
+</head>
+<body>
+  <main class="calc" role="application" aria-label="Basic calculator">
+    <div class="display">
+      <label for="expr" class="sr-only">Expression</label>
+      <input id="expr" class="expression" inputmode="decimal" placeholder="0" aria-live="polite" />
+      <div id="preview" class="preview" aria-live="polite" aria-atomic="true"></div>
+    </div>
+
+    <section class="keys" aria-label="Calculator keys">
+      <button class="key danger" data-action="clear" title="All Clear (Esc)">AC</button>
+      <button class="key" data-action="delete" title="Delete (Backspace)">DEL</button>
+      <button class="key" data-key="(" title="Left parenthesis">(</button>
+      <button class="key" data-key=")" title="Right parenthesis">)</button>
+
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key" data-key="÷" title="Divide (/)">÷</button>
+
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key" data-key="×" title="Multiply (*)">×</button>
+
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key" data-key="-" title="Minus">−</button>
+
+      <button class="key" data-key="0" class="span-2">0</button>
+      <button class="key" data-key=".">.</button>
+      <button class="key" data-key="+" title="Plus">+</button>
+
+      <button class="key accent span-2" data-action="equals" title="Equals (Enter)">=</button>
+      <button class="key span-2" data-action="ans" title="Use live result (Tab)">ANS ↦</button>
+    </section>
+    <footer>
+      Keyboard: digits, <kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd> <kbd>(</kbd> <kbd>)</kbd>, <kbd>Enter</kbd>=equals, <kbd>Esc</kbd>=AC, <kbd>Backspace</kbd>=DEL, <kbd>Tab</kbd>=use live result.
+    </footer>
+  </main>
+
+  <script>
+    const exprEl = document.getElementById('expr');
+    const previewEl = document.getElementById('preview');
+    const keys = document.querySelector('.keys');
+
+    const VALID_CHARS = /^[0-9+\-*/().\s]+$/; // after sanitization
+
+    function toJS(expr) {
+      return expr
+        .replace(/[×x]/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/\s+/g, '')
+    }
+
+    function isValid(expr) {
+      return VALID_CHARS.test(expr);
+    }
+
+    function safeEval(expr) {
+      const js = toJS(expr);
+      if (!isValid(js)) return null;
+      try {
+        // Avoid trailing operator eval like "1+"
+        if (/[*+/\-]$/.test(js)) return null;
+        // Limit length to prevent crazy inputs
+        if (js.length > 120) return null;
+        // Construct function to evaluate in isolated scope
+        // eslint-disable-next-line no-new-func
+        const fn = new Function(`"use strict"; return (${js});`);
+        const out = fn();
+        if (typeof out === 'number' && isFinite(out)) {
+          return out;
+        }
+        return out; // could be Infinity or NaN; we handle below
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updatePreview() {
+      const val = exprEl.value;
+      if (!val.trim()) { previewEl.textContent = ''; return; }
+      const result = safeEval(val);
+      if (result === null) {
+        previewEl.textContent = '';
+      } else if (!isFinite(result)) {
+        previewEl.textContent = '∞';
+      } else {
+        // Round nicely for display
+        const rounded = Math.round((result + Number.EPSILON) * 1e12) / 1e12;
+        previewEl.textContent = '= ' + rounded;
+      }
+    }
+
+    function insertText(t) {
+      const start = exprEl.selectionStart;
+      const end = exprEl.selectionEnd;
+      const before = exprEl.value.slice(0, start);
+      const after = exprEl.value.slice(end);
+      exprEl.value = before + t + after;
+      const pos = start + t.length;
+      exprEl.setSelectionRange(pos, pos);
+      exprEl.focus();
+      updatePreview();
+    }
+
+    function deleteChar() {
+      const start = exprEl.selectionStart;
+      const end = exprEl.selectionEnd;
+      if (start !== end) {
+        // delete selection
+        const before = exprEl.value.slice(0, start);
+        const after = exprEl.value.slice(end);
+        exprEl.value = before + after;
+        exprEl.setSelectionRange(start, start);
+      } else if (start > 0) {
+        const before = exprEl.value.slice(0, start - 1);
+        const after = exprEl.value.slice(start);
+        exprEl.value = before + after;
+        exprEl.setSelectionRange(start - 1, start - 1);
+      }
+      exprEl.focus();
+      updatePreview();
+    }
+
+    function clearAll() {
+      exprEl.value = '';
+      previewEl.textContent = '';
+      exprEl.focus();
+    }
+
+    function commitEquals() {
+      const val = exprEl.value.trim();
+      const result = safeEval(val);
+      if (result === null || !isFinite(result)) return; // ignore invalid
+      const rounded = Math.round((result + Number.EPSILON) * 1e12) / 1e12;
+      exprEl.value = String(rounded);
+      previewEl.textContent = '';
+      exprEl.focus();
+      // Move caret to end
+      const pos = exprEl.value.length;
+      exprEl.setSelectionRange(pos, pos);
+    }
+
+    function commitAns() {
+      const txt = previewEl.textContent;
+      if (txt && txt.startsWith('=')) {
+        const value = txt.replace(/^=\s*/, '');
+        insertText(value);
+      }
+    }
+
+    // Clicks
+    keys.addEventListener('click', (e) => {
+      const btn = e.target.closest('button.key');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const key = btn.dataset.key;
+      if (action === 'clear') return clearAll();
+      if (action === 'delete') return deleteChar();
+      if (action === 'equals') return commitEquals();
+      if (action === 'ans') return commitAns();
+      if (key) insertText(key);
+    });
+
+    // Typing
+    exprEl.addEventListener('input', updatePreview);
+
+    // Keyboard shortcuts on the whole window for convenience
+    window.addEventListener('keydown', (e) => {
+      const k = e.key;
+      // Map commonly used keys
+      if (k === 'Enter') { e.preventDefault(); commitEquals(); return; }
+      if (k === 'Tab') { e.preventDefault(); commitAns(); return; }
+      if (k === 'Escape') { e.preventDefault(); clearAll(); return; }
+      if (k === 'Backspace') { /* let default, but ensure preview updates */ setTimeout(updatePreview, 0); return; }
+
+      // Allow digits, operators, parentheses, period
+      const allowed = /[0-9+\-*/().]/.test(k);
+      if (!allowed && !e.ctrlKey && !e.metaKey && k.length === 1) {
+        // Prevent typing unwanted characters (e.g., letters)
+        e.preventDefault();
+        return;
+      }
+
+      // For */ typed keys, show operator symbols in UI if desired
+      // (We keep raw keys but preview handles ×, ÷ too.)
+      setTimeout(updatePreview, 0);
+    });
+
+    // Initialize
+    updatePreview();
+  </script>
+</body>
+</html>
